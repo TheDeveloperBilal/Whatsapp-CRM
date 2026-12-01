@@ -13,7 +13,7 @@ import { WebSocketServer } from 'ws'
 import { collection, upsert, save, uid } from './db.js'
 import { tenantHasFeature, recordAiReply } from './plans.js'
 import { waEvents, resumeSessions, sendText } from './wa.js'
-import { botReply, aiStatus } from './bot.js'
+import { botReply, aiStatus, promisesTeamFollowUp } from './bot.js'
 import { buildApi } from './api.js'
 import { runAutomations } from './automations.js'
 import { runIntentRouting } from './intents.js'
@@ -116,11 +116,13 @@ function phoneFromJid(jid) {
   return `+${digits}`
 }
 
-// Auto-assign a conversation to the best-matching agent based on department keywords
-function notifyTenantAdmins(tenantId, type, message) {
-  const admins = (collection('users') || []).filter((u) => u.tenantId === tenantId && ['owner', 'admin'].includes(u.role))
+// Bell notification for the workspace's owner/admins, plus the chat's assigned agent when given a conversation
+function notifyTenantAdmins(tenantId, type, message, conv = null) {
+  const admins = (collection('users') || []).filter(
+    (u) => u.tenantId === tenantId && (['owner', 'admin'].includes(u.role) || (conv?.assigneeId && u.id === conv.assigneeId)),
+  )
   for (const u of admins) {
-    const notif = { id: uid('notif'), tenantId, userId: u.id, type, message, read: false, createdAt: new Date().toISOString() }
+    const notif = { id: uid('notif'), tenantId, userId: u.id, type, message, read: false, createdAt: new Date().toISOString(), ...(conv ? { conversationId: conv.id } : {}) }
     upsert('notifications', notif)
     broadcast({ type: 'notification', notification: notif })
   }
@@ -236,6 +238,20 @@ const BOT_HANDOFF_THRESHOLD = 3   // disable bot only after this many consecutiv
 const botRunning = new Set()       // convIds currently being processed — prevents concurrent double-sends
 const AUTO_REPLY_WINDOW_MS = 15_000 // outgoing messages this soon after the customer's are instant auto-replies, not answers
 
+const TEAM_PAUSE_MS = 12 * 60 * 60 * 1000
+
+function lastTeamMessageAt(history) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i]
+    if (!m.fromMe || m.byBot || m.byAi || m.automated) continue
+    let p = i - 1
+    while (p >= 0 && history[p].fromMe) p--
+    const autoReply = p >= 0 && Date.parse(m.timestamp) - Date.parse(history[p].timestamp) <= AUTO_REPLY_WINDOW_MS
+    if (!autoReply) return Date.parse(m.timestamp)
+  }
+  return null
+}
+
 async function fireBotForConversation(conv, session, contact) {
   if (!conv.botEnabled) return
   if (botRunning.has(conv.id)) return // LLM still running for this conv; skip to avoid double-send
@@ -244,6 +260,11 @@ async function fireBotForConversation(conv, session, contact) {
     const history = collection('messages')
       .filter((m) => m.conversationId === conv.id)
       .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+
+    // A team member is handling this chat: stay quiet for 12h after their last message.
+    // WhatsApp Business greetings land within seconds of the customer's message and don't count.
+    const teamAt = lastTeamMessageAt(history)
+    if (teamAt && Date.now() - teamAt < TEAM_PAUSE_MS) return
 
     let lastIn = history.length - 1
     while (lastIn >= 0 && history[lastIn].fromMe) lastIn--
@@ -333,6 +354,12 @@ async function fireBotForConversation(conv, session, contact) {
       upsert('messages', botMsg)
       conv.lastMessage = botMsg
       conv.updatedAt = botMsg.timestamp
+      // Sam promised a team follow-up: flag the chat so the team actually sees it
+      if (isAi && promisesTeamFollowUp(text) && conv.status !== 'pending') {
+        conv.status = 'pending'
+        notifyTenantAdmins(conv.tenantId, 'handoff', `Sam told ${contact.name || 'a customer'} a team member will follow up.`, conv)
+        broadcast({ type: 'human.requested', conversation: conv, contact })
+      }
       save()
       broadcast({ type: 'message', message: botMsg, conversation: conv, contact })
     }

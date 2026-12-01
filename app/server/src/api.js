@@ -1277,7 +1277,7 @@ export function buildApi(broadcast) {
       const sent = await sendText(session.id, contact.chatId, msg)
       const conv = collection('conversations').find((c) => c.tenantId === link.tenantId && c.contactId === link.contactId) || null
       if (conv) {
-        const m = { id: sent.id, conversationId: conv.id, fromMe: true, body: msg, type: 'text', status: 'sent', byBot: false, timestamp: sent.timestamp }
+        const m = { id: sent.id, conversationId: conv.id, fromMe: true, body: msg, type: 'text', status: 'sent', byBot: false, automated: true, timestamp: sent.timestamp }
         upsert('messages', m)
         conv.lastMessage = m; conv.updatedAt = m.timestamp; save()
         broadcast({ type: 'message', message: m, conversation: conv, contact })
@@ -1366,7 +1366,7 @@ export function buildApi(broadcast) {
           conv = { id: uid('cv'), tenantId: req.params.tid, sessionId: session.id, contactId: cid, status: 'open', botEnabled: false, unread: 0, updatedAt: new Date().toISOString() }
           upsert('conversations', conv)
         }
-        const msg = { id: sent.id, conversationId: conv.id, fromMe: true, body: message, type: 'text', status: 'sent', byBot: false, timestamp: sent.timestamp }
+        const msg = { id: sent.id, conversationId: conv.id, fromMe: true, body: message, type: 'text', status: 'sent', byBot: false, automated: true, timestamp: sent.timestamp }
         upsert('messages', msg)
         conv.lastMessage = msg; conv.updatedAt = msg.timestamp
         save()
