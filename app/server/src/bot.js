@@ -44,7 +44,7 @@ const HANDOFF_PHRASES = new RegExp(
   [
     String.raw`\breal (person|human|agent|customer service)\b`,
     String.raw`\b(human|live) agent\b`,
-    String.raw`\b(talk|speak|chat) (to|with) (a |an |the |your |some )?(human|person|someone|somebody|agent|manager|supervisor|boss|staff|admin|representative|operator|customer (service|care|support))\b`,
+    String.raw`\b(talk|speak|chat) (to|with) (a |an |the |your |some )?(human|person|someone|somebody|agent|manager|supervisor|boss|staff|admin|represent\w*|operator|customer (service|care|support))\b`,
     String.raw`\b(connect|transfer|pass) me\b`,
     String.raw`\bcall me\b`,
     String.raw`\b(want|need) (a |an |to talk to a |to speak to a )?(human|real person)\b`,
@@ -54,7 +54,7 @@ const HANDOFF_PHRASES = new RegExp(
   'i',
 )
 // A short message that is just asking for a person ("agent", "human please", "customer service")
-const HANDOFF_SHORT = /\b(human|agent|admin|operator|cs|staff|manager|supervisor|boss|representative|person|customer (service|care|support))\b/i
+const HANDOFF_SHORT = /\b(human|agent|admin|operator|cs|staff|manager|supervisor|boss|represent\w*|person|customer (service|care|support))\b/i
 
 export function isHandoffRequest(text) {
   // Check only the last line — the burst may include old messages with keywords like
@@ -135,9 +135,9 @@ async function callGemini(messages) {
 }
 
 // OpenRouter (OpenAI-compatible) for Nvidia fallback
-async function callOpenRouter(apiKey, baseUrl, model, messages) {
+async function callOpenRouter(apiKey, baseUrl, model, messages, { timeoutMs = 25_000, extra = {} } = {}) {
   const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), 25_000)
+  const t = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
@@ -148,7 +148,7 @@ async function callOpenRouter(apiKey, baseUrl, model, messages) {
         'HTTP-Referer': 'http://localhost:3000',
         'X-Title': 'WhatsApp Portal',
       },
-      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 800 }),
+      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 800, ...extra }),
     })
     if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 200)}`)
     const data = await res.json()
@@ -186,7 +186,8 @@ function cleanText(text, isLink) {
     .replace(/^[ \t]*(?:[-*•▪◦–—]|\d+[.)])[ \t]+/gm, '')
     .replace(/(\d)[\u2010\u2011\u00A0\u202F](\d{3})(?!\d)/g, '$1,$2')
     .replace(/(\d)[\u00A0\u202F](\d)/g, '$1 $2')
-    .replace(/(\d)\s*[–—‒―‐‑]\s*(\d)/g, '$1 to $2')
+    .replace(/(\d)[\u2010\u2011\u2012\u2013\u2014\u2015](\d)/g, '$1 to $2')
+    .replace(/(?<![\d,.])(\d{1,3})[ \t]+[\u2010\u2011\u2012\u2013\u2014\u2015][ \t]+(\d{1,3})(?![\d,.])/g, '$1 to $2')
     .replace(/\s*[–—‒―]\s*/g, ', ')
     .replace(/(\S)[ \t]+-[ \t]+(?=\S)/g, '$1, ')
     .split(/(\s+)/)
@@ -285,12 +286,16 @@ async function callLLM(cfg, history, inboundText) {
     { role: 'user', content: inboundText },
   ]
   if (NVIDIA_KEY) {
-    try {
-      const reply = await callOpenRouter(NVIDIA_KEY, NVIDIA_BASE, NVIDIA_MODEL, messages)
-      if (reply) return humanize(reply)
-    } catch (e) {
-      console.warn(`[AI] OpenRouter failed (${e.message.slice(0, 160)}), trying Gemini fallback...`)
+    // Second attempt uses low reasoning effort: about twice as fast, so a slow first try still gets answered
+    for (const [attempt, opts] of [[1, {}], [2, { timeoutMs: 20_000, extra: { reasoning: { effort: 'low' } } }]]) {
+      try {
+        const reply = await callOpenRouter(NVIDIA_KEY, NVIDIA_BASE, NVIDIA_MODEL, messages, opts)
+        if (reply) return humanize(reply)
+      } catch (e) {
+        console.warn(`[AI] OpenRouter attempt ${attempt} failed (${e.message.slice(0, 160)})`)
+      }
     }
+    console.warn('[AI] OpenRouter unavailable, trying Gemini fallback...')
   }
 
   if (GEMINI_KEY) {
