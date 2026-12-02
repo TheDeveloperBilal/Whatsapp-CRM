@@ -428,7 +428,9 @@ waEvents.on('message', async (e) => {
   }
 
   // ── Automation engine (message.received + message.first) + Intent routing ──
-  if (!e.fromMe) {
+  // Groups show in the inbox but nothing automated ever posts in them
+  const isGroup = e.jid.endsWith('@g.us')
+  if (!e.fromMe && !isGroup) {
     const ctx = { conv, contact, session, message: msg }
     const wfCtx = { contactId: contact.id, conversationId: conv.id, messageBody: e.text }
     runAutomations('message.received', ctx, broadcast).catch(
@@ -452,7 +454,7 @@ waEvents.on('message', async (e) => {
   }
 
   // ── AI auto-responder (debounced per conversation) ────────────────────────
-  if (!e.fromMe && conv.botEnabled) {
+  if (!e.fromMe && !isGroup && conv.botEnabled) {
     // Cancel any pending bot reply for this conversation
     const existing = botDebounceTimers.get(conv.id)
     if (existing) clearTimeout(existing)

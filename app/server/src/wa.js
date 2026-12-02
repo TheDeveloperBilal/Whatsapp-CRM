@@ -15,6 +15,7 @@ import makeWASocket, {
   Browsers,
   jidNormalizedUser,
   downloadMediaMessage,
+  normalizeMessageContent,
 } from '@whiskeysockets/baileys'
 import { AUTH_DIR, MEDIA_DIR, collection, upsert, save } from './db.js'
 
@@ -24,8 +25,11 @@ export const waEvents = new EventEmitter()
 const sockets = new Map() // sessionId -> sock
 const starting = new Set()
 
-function extractText(msg) {
-  const m = msg.message || {}
+// Disappearing and view-once messages arrive inside a wrapper; open it to get the real content
+const contentOf = (msg) => normalizeMessageContent(msg.message) || {}
+
+export function extractText(msg) {
+  const m = contentOf(msg)
   return (
     m.conversation ||
     m.extendedTextMessage?.text ||
@@ -35,13 +39,16 @@ function extractText(msg) {
     (m.imageMessage ? '[image]' : null) ||
     (m.audioMessage ? '[voice message]' : null) ||
     (m.documentMessage ? `[document] ${m.documentMessage.fileName || ''}`.trim() : null) ||
+    (m.videoMessage ? '[video]' : null) ||
     (m.stickerMessage ? '[sticker]' : null) ||
+    (m.locationMessage || m.liveLocationMessage ? '[location]' : null) ||
+    (m.contactMessage || m.contactsArrayMessage ? '[contact card]' : null) ||
     ''
   )
 }
 
 function msgType(msg) {
-  const m = msg.message || {}
+  const m = contentOf(msg)
   if (m.imageMessage) return 'image'
   if (m.audioMessage) return 'audio'
   if (m.videoMessage) return 'video'
@@ -113,10 +120,15 @@ export async function startSession(sessionId) {
       const jid = m.key.remoteJid
       if (!jid || jid === 'status@broadcast' || jid.endsWith('@newsletter')) continue
       const text = extractText(m)
-      if (!text) continue
+      if (!text) {
+        // Type names only, never content: shows whether real customer messages are being skipped
+        const kinds = Object.keys(contentOf(m)).filter((k) => !['messageContextInfo', 'protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage'].includes(k))
+        if (!m.key.fromMe && (kinds.length || m.messageStubType)) console.log(`[wa] skipped message: ${kinds.join(',') || 'undecryptable'} (stub ${m.messageStubType ?? '-'})`)
+        continue
+      }
 
       let mediaUrl = null
-      const mContent = m.message || {}
+      const mContent = contentOf(m)
       if (mContent.audioMessage) {
         try {
           const buffer = await downloadMediaMessage(m, 'buffer', {}, {
