@@ -44,7 +44,7 @@ export interface Notification {
   id: string
   tenantId: string
   userId: string
-  type: 'assignment' | 'mention' | 'system' | 'ai.quota'
+  type: 'assignment' | 'mention' | 'system' | 'ai.quota' | 'handoff'
   message: string
   conversationId?: string
   read: boolean

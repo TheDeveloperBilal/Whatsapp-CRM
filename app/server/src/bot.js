@@ -68,7 +68,8 @@ export function isHandoffRequest(text) {
 
 // Did the bot commit to a human follow-up? Offers ("let me know if you'd like me to connect you")
 // don't count; commitments ("I'll pass this to our team", "our team will call you") do.
-const PROMISE_COMMIT = /\b(i[’']?ll|i will|i[’']?m going to|let me|i[’']?m|i am)\b[^.!?\n]{0,40}\b(pass|forward|flag|connect|hand|transfer|get|share|send|loop)\w*\b[^.!?\n]{0,40}\b(team|colleague|someone|manager|specialist)\b/i
+// "our team" / "a colleague" counts, "your team", "team members" and "team inbox" (common in CRM chats) don't
+const PROMISE_COMMIT = /\b(i[’']?ll|i will|i[’']?m going to|let me|i[’']?m|i am)\b[^.!?\n]{0,40}\b(pass|forward|flag|connect|hand|transfer|get|share|send|loop)\w*\b[^.!?\n]{0,40}\b((our|the|my|a) (\w+ ){0,2}(team|colleague|manager|specialist)\b(?! (size|members|inbox|seats))|someone\b)/i
 const PROMISE_TEAM_WILL = /\b(team member|someone from (our|the) team|our team|the team|my colleague|a colleague)\b[^.!?\n]{0,25}(\bwill\b|[’']ll\b|\bis going to\b)[^.!?\n]{0,20}\b(reach out|follow up|contact|get back|call|message|be in touch|get in touch|assist)/i
 const PROMISE_URDU = /\bteam\b[^.!?\n]{0,30}\b(rabta|contact|call)\b[^.!?\n]{0,20}\b(karegi|karega|karen ge|karein gi|kar legi|kar lega)\b|\bteam (ko|tak)\b[^.!?\n]{0,30}\b(forward|bata|inform|pohancha|bhej)\w*/i
 const OFFER_ONLY = /\b(if you|would you like|do you want|want me to|let me know if|shall i|should i|happy to .* if)\b/i

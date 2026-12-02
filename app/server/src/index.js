@@ -13,7 +13,7 @@ import { WebSocketServer } from 'ws'
 import { collection, upsert, save, uid } from './db.js'
 import { tenantHasFeature, recordAiReply } from './plans.js'
 import { waEvents, resumeSessions, sendText } from './wa.js'
-import { botReply, aiStatus, promisesTeamFollowUp } from './bot.js'
+import { botReply, aiStatus, promisesTeamFollowUp, isHandoffRequest } from './bot.js'
 import { buildApi } from './api.js'
 import { runAutomations } from './automations.js'
 import { runIntentRouting } from './intents.js'
@@ -130,6 +130,7 @@ function notifyTenantAdmins(tenantId, type, message, conv = null) {
   console.log(`[notify] ${tenantId}: ${message}`)
 }
 
+// Auto-assign a conversation to the best-matching agent based on department keywords
 function autoAssign(tenantId, conv, messageBody) {
   if (conv.assigneeId || !tenantHasFeature(tenantId, 'departments')) return
   const departments = (collection('departments') || []).filter(d => d.tenantId === tenantId)
@@ -264,11 +265,13 @@ async function fireBotForConversation(conv, session, contact) {
     // A team member is handling this chat: stay quiet for 12h after their last message.
     // WhatsApp Business greetings land within seconds of the customer's message and don't count.
     const teamAt = lastTeamMessageAt(history)
-    if (teamAt && Date.now() - teamAt < TEAM_PAUSE_MS) return
+    const teamHandling = teamAt && Date.now() - teamAt < TEAM_PAUSE_MS
 
     let lastIn = history.length - 1
     while (lastIn >= 0 && history[lastIn].fromMe) lastIn--
     if (lastIn < 0) return
+    // Asking for a person still alerts the team during the pause
+    if (teamHandling && !isHandoffRequest(history[lastIn].body || '')) return
 
     // WhatsApp Business greetings and automation messages land right after the customer's
     // message. Look past those; anything else (an AI reply, or a human agent answering
@@ -354,10 +357,10 @@ async function fireBotForConversation(conv, session, contact) {
       upsert('messages', botMsg)
       conv.lastMessage = botMsg
       conv.updatedAt = botMsg.timestamp
-      // Sam promised a team follow-up: flag the chat so the team actually sees it
+      // The AI promised a team follow-up: flag the chat so the team actually sees it
       if (isAi && promisesTeamFollowUp(text) && conv.status !== 'pending') {
         conv.status = 'pending'
-        notifyTenantAdmins(conv.tenantId, 'handoff', `Sam told ${contact.name || 'a customer'} a team member will follow up.`, conv)
+        notifyTenantAdmins(conv.tenantId, 'handoff', `Your AI told ${contact.name || 'a customer'} that a team member will follow up.`, conv)
         broadcast({ type: 'human.requested', conversation: conv, contact })
       }
       save()
