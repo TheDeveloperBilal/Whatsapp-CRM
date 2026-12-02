@@ -28,11 +28,11 @@ export default function Privacy() {
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '64px 24px 96px' }}>
         <p className="inter text-xs font-bold uppercase tracking-widest mb-3" style={{ color: T.em }}>Legal</p>
         <h1 className="sg font-bold mb-2" style={{ fontSize: 'clamp(28px,4vw,36px)', color: T.t1, letterSpacing: '-0.02em' }}>Privacy Policy</h1>
-        <p className="inter text-sm mb-10" style={{ color: T.t3 }}>Last updated: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p className="inter text-sm mb-10" style={{ color: T.t3 }}>Last updated: 2 December 2026</p>
 
         <Section title="1. Overview">
-          <p>Digital Nova Tech ("we", "us", "our") provides WhatsApp Portal, a self-hosted WhatsApp CRM platform. This Privacy Policy explains how we handle information in connection with our website (digitalnovatech.com) and our software.</p>
-          <p style={{ marginTop: 12 }}>Because WhatsApp Portal is <strong>self-hosted</strong>, your customer conversation data, contacts, and media files are stored on your own server infrastructure. We do not have access to, and do not process, your end-customer data.</p>
+          <p>Digital Nova Tech ("we", "us", "our") provides WhatsApp Portal, a WhatsApp CRM platform that we host for our customers. This Privacy Policy explains how we handle information in connection with our website (digitalnovatech.com) and our software.</p>
+          <p style={{ marginTop: 12 }}>When a business uses WhatsApp Portal, its conversations, contacts and voice notes are stored on servers we operate. We process that data on the business's behalf in order to provide the service.</p>
         </Section>
 
         <Section title="2. Information we collect on this website">
@@ -46,8 +46,8 @@ export default function Privacy() {
         </Section>
 
         <Section title="3. Your WhatsApp Portal data">
-          <p>WhatsApp Portal is software you install and run on your own server. All data created through your use of the platform — conversations, contacts, bot configurations, media files — is stored exclusively on your server. We have no access to it.</p>
-          <p style={{ marginTop: 12 }}>You are the data controller for all data processed through your installation of WhatsApp Portal. You are responsible for ensuring your use complies with applicable data protection laws (including GDPR, if applicable) and WhatsApp's Terms of Service.</p>
+          <p>Data created through your use of the platform (conversations, contacts, knowledge base, products and voice notes) is kept in a workspace that only your team and our administrators can access. Our administrators access it only to set up, support and maintain the service. To write automatic replies, the text of a conversation and your knowledge base are sent to the AI providers we use (OpenRouter and Google Gemini).</p>
+          <p style={{ marginTop: 12 }}>You are the data controller for all data processed in your WhatsApp Portal workspace. You are responsible for ensuring your use complies with applicable data protection laws (including GDPR, if applicable) and WhatsApp's Terms of Service.</p>
         </Section>
 
         <Section title="4. How we use information">

@@ -28,14 +28,14 @@ export default function Terms() {
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '64px 24px 96px' }}>
         <p className="inter text-xs font-bold uppercase tracking-widest mb-3" style={{ color: T.em }}>Legal</p>
         <h1 className="sg font-bold mb-2" style={{ fontSize: 'clamp(28px,4vw,36px)', color: T.t1, letterSpacing: '-0.02em' }}>Terms of Service</h1>
-        <p className="inter text-sm mb-10" style={{ color: T.t3 }}>Last updated: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p className="inter text-sm mb-10" style={{ color: T.t3 }}>Last updated: 2 December 2026</p>
 
         <Section title="1. Acceptance of terms">
-          <p>By accessing digitalnovatech.com or purchasing a licence to WhatsApp Portal (the "Software"), you ("you", "Licensee") agree to be bound by these Terms of Service. If you do not agree, do not use the Software or this website.</p>
+          <p>By accessing digitalnovatech.com or subscribing to WhatsApp Portal (the "Software"), you ("you", "Licensee") agree to be bound by these Terms of Service. If you do not agree, do not use the Software or this website.</p>
         </Section>
 
         <Section title="2. Licence grant">
-          <p>Subject to payment of the applicable licence fee, Digital Nova Tech grants you a limited, non-exclusive, non-transferable licence to install and use WhatsApp Portal on your own server infrastructure for your internal business purposes or for managing client accounts, as permitted by your plan tier.</p>
+          <p>Subject to payment of the applicable subscription and setup fees, Digital Nova Tech grants you a limited, non-exclusive, non-transferable right to access and use WhatsApp Portal, which we host, for your internal business purposes and within the limits of your package.</p>
           <p style={{ marginTop: 12 }}>You may not resell, sublicence, or distribute the Software source code as a competing product without a separate written agreement with Digital Nova Tech.</p>
         </Section>
 
@@ -43,8 +43,8 @@ export default function Terms() {
           <p>You are solely responsible for:</p>
           <ul style={{ marginTop: 8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, listStyleType: 'disc' }}>
             <li>Ensuring your use of WhatsApp Portal complies with WhatsApp's Terms of Service and all applicable laws.</li>
-            <li>The content of messages sent through your installation.</li>
-            <li>Securing your server, database, and access credentials.</li>
+            <li>The content of messages sent through your workspace.</li>
+            <li>Keeping your login details, and those of your team, secure.</li>
             <li>Obtaining any necessary consents from your end-customers to communicate with them via WhatsApp.</li>
             <li>Compliance with data protection laws (e.g. GDPR, PDPA) in your jurisdiction as the data controller.</li>
           </ul>
@@ -61,7 +61,7 @@ export default function Terms() {
         </Section>
 
         <Section title="5. Payments and refunds">
-          <p>Licence fees are charged as stated on the pricing page at the time of purchase. All fees are exclusive of applicable taxes. Licences are non-refundable except where required by applicable consumer law or at our sole discretion within 7 days of initial purchase if you have not deployed the software.</p>
+          <p>Licence fees are charged as stated on the pricing page at the time of purchase. All fees are exclusive of applicable taxes. Licences are non-refundable except where required by applicable consumer law or at our sole discretion within 7 days of initial purchase if your account has not yet been set up.</p>
         </Section>
 
         <Section title="6. Disclaimer of warranties">

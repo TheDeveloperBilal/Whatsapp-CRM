@@ -154,7 +154,7 @@ function Nav() {
       aria-label="Main navigation"
       style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: scrolled ? 'rgba(11,17,32,0.92)' : 'transparent',
+        background: scrolled ? 'rgba(11,17,32,0.92)' : T.ink,
         backdropFilter: scrolled ? 'blur(16px)' : 'none',
         borderBottom: scrolled ? `1px solid ${T.bd}` : '1px solid transparent',
         transition: 'background 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease',
@@ -191,7 +191,7 @@ function Nav() {
         </div>
 
         {/* Mobile toggle */}
-        <button aria-label="Toggle menu" className="md:hidden text-white cursor-pointer p-1" onClick={() => setOpen(o => !o)}>
+        <button aria-label="Toggle menu" className="md:hidden text-white cursor-pointer size-11 -mr-3 flex items-center justify-center" onClick={() => setOpen(o => !o)}>
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
@@ -357,7 +357,7 @@ function Hero() {
             </h1>
 
             <p className="inter mt-5 leading-relaxed" style={{ fontSize: 18, color: 'rgba(255,255,255,0.55)', maxWidth: 440 }}>
-              Inbox, auto-responder, CRM, campaigns, payments, booking — 15 features in a single self-hosted platform. GoHighLevel charges $297/month for half of this.
+              Inbox, auto-responder, CRM, campaigns, payments, booking — 15 features in a single platform, set up for you. From Rs 4,999 a month.
             </p>
 
             <div style={{ marginTop: 36, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -381,7 +381,7 @@ function Hero() {
 
             {/* Trust badges */}
             <div style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-              {[[Server, 'Self-hosted'], [Shield, 'Your data, your server'], [Clock, 'Live in under an hour']].map(([Icon, label]) => (
+              {[[Server, 'Hosted and maintained for you'], [Shield, 'Your own private workspace'], [Clock, 'Replies 24/7']].map(([Icon, label]) => (
                 <div key={label as string} className="inter flex items-center gap-1.5 text-xs font-medium" style={{ color: 'rgba(255,255,255,0.38)' }}>
                   <Icon className="size-3.5" />
                   {label}
@@ -404,16 +404,14 @@ function Hero() {
 function StatsStrip() {
   const [r1, v1] = useReveal(0)
   const [cRef1, n1] = useCounter(15)
-  const [cRef2, n2] = useCounter(89)
-  const [cRef3, n3] = useCounter(297)
+  const [cRef2, n2] = useCounter(3)
 
   return (
     <section style={{ background: T.em, padding: '20px 0' }}>
       <div ref={r1} style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '24px 48px', ...v1 }}>
         {[
           [cRef1, n1, '', '', 'Built-in features'],
-          [cRef2, n2, '', '%', 'Avg bot-handled chats'],
-          [cRef3, n3, '$', '/mo', 'GoHighLevel costs'],
+          [cRef2, n2, '', '', 'Reply languages: English, Urdu, Roman Urdu'],
         ].map(([cRef, n, prefix, suffix, label], i) => (
           <div key={i} className="text-center">
             <div className="sg text-2xl font-bold text-white">
@@ -423,12 +421,12 @@ function StatsStrip() {
           </div>
         ))}
         <div className="text-center">
-          <div className="sg text-2xl font-bold text-white">&lt; 1 hr</div>
-          <div className="inter text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,0.65)' }}>Setup time</div>
+          <div className="sg text-2xl font-bold text-white">24/7</div>
+          <div className="inter text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,0.65)' }}>Automatic replies</div>
         </div>
         <div className="text-center">
-          <div className="sg text-2xl font-bold text-white">Unlimited</div>
-          <div className="inter text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,0.65)' }}>Team seats</div>
+          <div className="sg text-2xl font-bold text-white">Rs 4,999/mo</div>
+          <div className="inter text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,0.65)' }}>Starting price</div>
         </div>
       </div>
     </section>
@@ -449,8 +447,8 @@ function SocialProof() {
   return (
     <section style={{ background: T.surf, borderBottom: `1px solid ${T.bl}`, padding: '28px 0', overflow: 'hidden' }}>
       <p className="inter text-center text-[10px] font-bold uppercase tracking-widest mb-4" style={{ color: T.t3 }}>
-        Teams like yours are already using WhatsApp Portal
-        <span style={{ marginLeft: 6, opacity: 0.5 }}>(representative placeholders)</span>
+        Made for trading, retail, services and logistics teams
+        <span style={{ marginLeft: 6, opacity: 0.5 }}>(example names)</span>
       </p>
       <div style={{ display: 'flex', overflow: 'hidden', userSelect: 'none' }} aria-hidden="true">
         <div style={{ display: 'flex', gap: 0, animation: 'marquee 32s linear infinite', willChange: 'transform' }}>
@@ -474,7 +472,7 @@ function SocialProof() {
 // ── Features ──────────────────────────────────────────────────────────────────
 const FEATURES = [
   { icon: MessageSquare, title: 'Shared Team Inbox', line: 'Every channel, every agent — one shared queue that never drops a message.' },
-  { icon: Zap,           title: 'Auto-Responder',     line: 'Keyword rules run first. Trained fallback handles the rest. No hallucinations.' },
+  { icon: Zap,           title: 'Auto-Responder',     line: 'Keyword rules run first. Replies trained on your business handle the rest.' },
   { icon: Megaphone,     title: 'Broadcast Campaigns', line: 'Send targeted bulk messages with per-contact personalisation and delivery tracking.' },
   { icon: LayoutDashboard, title: 'CRM Pipeline',    line: 'Kanban deal board from first contact to closed — with stage durations and deal values.' },
   { icon: Calendar,      title: 'Appointment Booking', line: 'Customers book via WhatsApp. No third-party scheduler, no extra cost.' },
@@ -487,7 +485,7 @@ const FEATURES = [
   { icon: BarChart2,     title: 'Analytics',          line: 'Response times, resolution rates, agent performance. Numbers that drive decisions.' },
   { icon: Users,         title: 'Team Management',    line: 'Roles, assignments, and conversation ownership. Full accountability.' },
   { icon: MessageCircle, title: 'Canned Responses',   line: 'Type / to shortcut common replies. Consistent tone, faster agents.' },
-  { icon: Building2,     title: 'Multi-Workspace',    line: 'Separate workspaces per brand or client — isolated data, one admin panel.' },
+  { icon: Building2,     title: 'Private Workspace',  line: 'Your chats, contacts and products sit in their own workspace, separate from every other business.' },
 ]
 
 // Strictly emerald + amber tones — no indigo, pink, or purple (Fix 5)
@@ -524,10 +522,10 @@ function FeaturesSection() {
         <div ref={r} style={{ ...v, maxWidth: 640, marginBottom: 64 }}>
           <p className="inter text-xs font-bold uppercase tracking-widest mb-3" style={{ color: T.em }}>Platform capabilities</p>
           <h2 className="sg font-bold leading-tight" style={{ fontSize: 'clamp(28px, 4vw, 42px)', color: T.t1, letterSpacing: '-0.02em' }}>
-            15 features. One platform.<br />No per-feature pricing.
+            15 features. One platform.<br />Pick the package that fits.
           </h2>
           <p className="inter mt-4 leading-relaxed text-base" style={{ color: T.t2 }}>
-            GoHighLevel charges $297/month and still doesn't cover WhatsApp natively. Generic WhatsApp CRMs at $99–200/month skip the CRM, payments, and booking entirely. This covers everything.
+            Start with the inbox and automatic replies, then add broadcasts, a sales pipeline, booking, workflows and payments as you grow.
           </p>
         </div>
 
@@ -675,12 +673,12 @@ const CMP_FEATURES = [
   'Shared WhatsApp inbox','Auto-responder with rules','Knowledge base integration',
   'CRM pipeline (Kanban)','Appointment booking','Payments & invoices',
   'Workflow automation','Product catalog','Multi-number support',
-  'Multi-workspace / clients','Broadcast campaigns','Analytics dashboard','Self-hosted / data ownership',
+  'Broadcast campaigns','Analytics dashboard',
 ]
 const CMP_DATA: [string, string, (true | false | string)[], boolean][] = [
-  ['WhatsApp Portal', 'Your cost', Array(13).fill(true), true],
-  ['GoHighLevel', '$297/mo', [false,'Limited','Add-on',true,true,true,true,false,false,'$297+',true,true,false], false],
-  ['Basic WA CRM', '$99–200/mo', [true,'Rules only',false,false,false,false,false,false,'Extra',false,true,'Basic',false], false],
+  ['WhatsApp Portal', 'From Rs 4,999/mo', Array(11).fill(true), true],
+  ['GoHighLevel', '$297/mo', [false,'Limited','Add-on',true,true,true,true,false,false,true,true], false],
+  ['Basic WA CRM', '$99–200/mo', [true,'Rules only',false,false,false,false,false,false,'Extra',true,'Basic'], false],
 ]
 
 function ComparisonSection() {
@@ -726,32 +724,46 @@ function ComparisonSection() {
           ))}
         </div>
         </div>{/* end scroll wrapper */}
+        <p className="inter mt-4 text-center text-xs" style={{ color: T.t3 }}>Shows what is available across our packages. See pricing for what each one includes.</p>
       </div>
     </section>
   )
 }
 
 // ── Pricing ───────────────────────────────────────────────────────────────────
-const PLANS = [
+type Region = 'PK' | 'UAE' | 'INT'
+const REGIONS: { id: Region; label: string; symbol: string }[] = [
+  { id: 'PK', label: 'Pakistan (PKR)', symbol: 'Rs ' },
+  { id: 'UAE', label: 'UAE (AED)', symbol: 'AED ' },
+  { id: 'INT', label: 'US, UK, Europe (USD)', symbol: '$' },
+]
+
+// Keep in step with app/server/src/plans.js and the CRM article the assistant quotes from
+const PLANS: { name: string; desc: string; price: Record<Region, [monthly: number, setup: number]>; features: string[]; cta: string; highlight: boolean; badge?: string }[] = [
   {
-    name: 'Starter', price: '$49', per: '/mo', desc: 'For small teams getting started with WhatsApp CRM.',
-    features: ['1 workspace', '3 WhatsApp numbers', 'Unlimited team members', 'All 15 features', 'Community support'],
+    name: 'Starter', desc: 'For a small business with one WhatsApp number.',
+    price: { PK: [4999, 10000], UAE: [75, 110], INT: [20, 30] },
+    features: ['1 WhatsApp number', '2 team members', '1,000 AI replies per month', 'Shared team inbox', 'Replies in English, Urdu and Roman Urdu', '10 knowledge articles, 25 products', 'Contacts, tags and quick replies'],
     cta: 'Get Starter', highlight: false,
   },
   {
-    name: 'Business', price: '$99', per: '/mo', desc: 'For growing teams running active sales and support.',
-    features: ['3 workspaces', '10 WhatsApp numbers', 'Unlimited team members', 'All 15 features', 'Priority support', 'Custom domain'],
+    name: 'Business', desc: 'For growing teams running active sales and support.',
+    price: { PK: [9999, 20000], UAE: [150, 220], INT: [40, 60] },
+    features: ['Everything in Starter', '2 WhatsApp numbers', '5 team members', '5,000 AI replies per month', 'Unlimited articles and products', 'Broadcasts and sales pipeline', 'Booking, automation and full analytics'],
     cta: 'Get Business', highlight: true,
     badge: 'Most popular',
   },
   {
-    name: 'Agency', price: '$249', per: '/mo', desc: 'For agencies managing multiple client accounts.',
-    features: ['Unlimited workspaces', 'Unlimited numbers', 'Unlimited team members', 'All 15 features', 'Dedicated support', 'White-label option'],
-    cta: 'Get Agency', highlight: false,
+    name: 'Pro', desc: 'For larger teams that want everything set up for them.',
+    price: { PK: [19999, 35000], UAE: [300, 385], INT: [80, 105] },
+    features: ['Everything in Business', '5 WhatsApp numbers', 'Unlimited team members', '15,000 AI replies per month', 'Visual workflow builder and webhooks', 'Invoices and payment links', 'Knowledge base written by our team', 'Priority support'],
+    cta: 'Get Pro', highlight: false,
   },
 ]
 
 function PricingSection() {
+  const [region, setRegion] = useState<Region>('PK')
+  const symbol = REGIONS.find(x => x.id === region)!.symbol
   const [r, v] = useReveal()
   const nav = useNavigate()
   return (
@@ -760,14 +772,22 @@ function PricingSection() {
         <div ref={r} style={{ ...v, textAlign: 'center', maxWidth: 560, margin: '0 auto 56px' }}>
           <p className="inter text-xs font-bold uppercase tracking-widest mb-3" style={{ color: T.em }}>Transparent pricing</p>
           <h2 className="sg font-bold leading-tight" style={{ fontSize: 'clamp(28px,4vw,40px)', color: T.t1, letterSpacing: '-0.02em' }}>
-            No per-seat fees.<br />No feature paywalls.
+            One monthly price.<br />No surprises.
           </h2>
-          <p className="inter mt-3 text-base" style={{ color: T.t2 }}>Every plan includes all 15 features and unlimited team members. You only pay for the number of workspaces and WhatsApp connections.</p>
-          <p className="inter mt-2 text-xs" style={{ color: T.t3 }}>* Indicative pricing — contact us for current rates and annual discounts.</p>
+          <p className="inter mt-3 text-base" style={{ color: T.t2 }}>A fixed monthly fee plus a one-time setup, where we connect your number and train the replies on your business.</p>
+          <p className="inter mt-2 text-sm font-medium" style={{ color: T.amber }}>Pay for 10 months and get 12.</p>
+          <div role="group" aria-label="Choose your region" style={{ marginTop: 24, display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'center', gap: 4, padding: 4, borderRadius: 16, background: T.surf2 }}>
+            {REGIONS.map(x => (
+              <button key={x.id} type="button" aria-pressed={region === x.id} onClick={() => setRegion(x.id)}
+                className="inter text-sm font-medium cursor-pointer transition-colors"
+                style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, background: region === x.id ? T.white : 'transparent', color: region === x.id ? T.t1 : T.t2, boxShadow: region === x.id ? '0 1px 4px rgba(0,0,0,0.08)' : 'none' }}
+              >{x.label}</button>
+            ))}
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
-          {PLANS.map(({ name, price, per, desc, features, cta, highlight, badge }) => (
+          {PLANS.map(({ name, price, desc, features, cta, highlight, badge }) => (
             <div key={name} style={{
               borderRadius: 20, padding: '32px 28px', position: 'relative',
               background: highlight ? T.ink : T.surf,
@@ -781,9 +801,10 @@ function PricingSection() {
               )}
               <p className="sg font-semibold text-base mb-1" style={{ color: highlight ? T.white : T.t1 }}>{name}</p>
               <div className="flex items-end gap-1 mb-2">
-                <span className="sg font-bold" style={{ fontSize: 40, lineHeight: 1, color: highlight ? T.white : T.t1 }}>{price}</span>
-                <span className="inter text-sm mb-1.5" style={{ color: highlight ? 'rgba(255,255,255,0.5)' : T.t3 }}>{per}</span>
+                <span className="sg font-bold" style={{ fontSize: 40, lineHeight: 1, color: highlight ? T.white : T.t1 }}>{symbol}{price[region][0].toLocaleString('en-US')}</span>
+                <span className="inter text-sm mb-1.5" style={{ color: highlight ? 'rgba(255,255,255,0.5)' : T.t3 }}>/mo</span>
               </div>
+              <p className="inter text-sm font-medium mb-3" style={{ color: highlight ? 'rgba(255,255,255,0.75)' : T.t2 }}>+ {symbol}{price[region][1].toLocaleString('en-US')} one-time setup</p>
               <p className="inter text-sm mb-6" style={{ color: highlight ? 'rgba(255,255,255,0.55)' : T.t2 }}>{desc}</p>
               <ul style={{ marginBottom: 28, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {features.map(f => (
@@ -809,12 +830,12 @@ function PricingSection() {
 
 // ── FAQ ───────────────────────────────────────────────────────────────────────
 const FAQS = [
-  { q: 'Do I need to host it myself?', a: 'Yes — WhatsApp Portal runs on your own server (any Linux VPS on DigitalOcean, Hetzner, AWS, or similar). Your data never leaves your infrastructure. We provide step-by-step setup docs and the entire codebase.' },
-  { q: 'How does my WhatsApp number connect?', a: 'You scan a QR code in the dashboard to link your number using the Baileys WhatsApp Web client. No WhatsApp Business API account, no Meta approval, no monthly API fees — just your existing WhatsApp number.' },
-  { q: 'How long does setup take?', a: 'Under an hour for someone comfortable with a Linux terminal. You need a server (or a $6/month DigitalOcean Droplet), your domain, and a WhatsApp number. The install script handles the rest.' },
-  { q: 'Is there really no per-seat fee?', a: 'Correct. Invite your entire team — 5 agents or 50 — at no extra charge. The platform license covers the software, not headcount.' },
-  { q: 'What happens to my customer data?', a: "Everything is stored on your server in a JSON database (or you can swap it for Postgres). We never see your conversations, contacts, or files. You own your backups and control access completely." },
-  { q: 'Do you offer support?', a: 'Starter plans include community support. Business and Agency plans include priority email support with a guaranteed response time. Contact hello@digitalnovatech.com.' },
+  { q: 'Do I need to host or install anything?', a: 'No. We host and maintain WhatsApp Portal for you. You log in from any browser, and your team does the same.' },
+  { q: 'How does my WhatsApp number connect?', a: 'You scan a QR code in the dashboard, the same way WhatsApp Web works, and keep using your existing number. This is not the official WhatsApp Business API, so it does not add a green tick. We recommend a dedicated business number and messaging only people who contacted you first or agreed to hear from you.' },
+  { q: 'What does the setup fee cover?', a: 'We create your account, connect your WhatsApp number and train the automatic replies on your business, your products and your prices.' },
+  { q: 'What happens if I use all my AI replies?', a: 'Automatic replies pause, the customer gets a short holding message and the chat goes to your team. Keyword replies, quick replies and messages from your team are unlimited. You can add extra replies for the month or move to a bigger package at any time.' },
+  { q: 'Can I pay yearly?', a: 'Yes. Pay for 10 months and get 12.' },
+  { q: 'What happens to my customer data?', a: 'It is stored on our servers in a workspace that belongs only to your business. Other customers cannot see it. To write automatic replies, message text is sent to the AI provider we use. Our privacy policy has the details.' },
 ]
 
 function FAQSection() {
@@ -839,7 +860,7 @@ function FAQSection() {
                 <span className="font-semibold text-sm" style={{ color: T.t1 }}>{q}</span>
                 <ChevronDown style={{ width: 16, height: 16, color: T.t3, flexShrink: 0, transform: open === i ? 'rotate(180deg)' : 'none', transition: 'transform 0.25s ease' }} />
               </button>
-              <div style={{ maxHeight: open === i ? 200 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease' }}>
+              <div style={{ maxHeight: open === i ? 400 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease' }}>
                 <p className="inter text-sm leading-relaxed px-6 pb-5" style={{ color: T.t2 }}>{a}</p>
               </div>
             </div>
@@ -868,7 +889,7 @@ function CTASection() {
             Ready to run your WhatsApp business properly?
           </h2>
           <p className="inter text-base mb-10" style={{ color: 'rgba(255,255,255,0.5)' }}>
-            Connect your number, invite your team, and go live — all in under an hour.
+            We set up your account, connect your number and train the replies on your business.
           </p>
           <button onClick={() => nav('/login')}
             className="inter inline-flex items-center gap-2 h-12 px-10 rounded-xl text-white font-semibold text-sm cursor-pointer transition-all"
@@ -879,7 +900,7 @@ function CTASection() {
             Get started today <ArrowRight className="size-4" />
           </button>
           <div style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px 28px' }}>
-            {[[Shield,'Self-hosted — your data'],[Clock,'Live in under an hour'],[Users,'Unlimited team seats']].map(([Icon, label]) => (
+            {[[Shield,'Your own private workspace'],[Clock,'Replies 24/7'],[Users,'Built for teams']].map(([Icon, label]) => (
               <div key={label as string} className="inter flex items-center gap-1.5 text-xs font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>
                 <Icon className="size-3.5" />{label}
               </div>
@@ -917,7 +938,7 @@ function Footer() {
           <div style={{ gridColumn: 'span 1' }}>
             <Brand />
             <p className="inter text-sm mt-4 leading-relaxed" style={{ color: T.t2, maxWidth: 220 }}>
-              WhatsApp CRM for teams that mean business. Self-hosted. No per-seat fees.
+              WhatsApp CRM for teams that mean business. Hosted and set up for you.
             </p>
             <p className="inter text-xs mt-4" style={{ color: T.t3 }}>
               <a href="mailto:hello@digitalnovatech.com" style={{ color: T.em }}>hello@digitalnovatech.com</a>
@@ -954,7 +975,7 @@ function Footer() {
               { href: '#', label: 'Subscribe on YouTube', svg: <><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" /><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="white" /></> },
             ].map(({ href, label, svg }) => (
               <a key={label} href={href} aria-label={label} target="_blank" rel="noopener noreferrer"
-                style={{ width: 32, height: 32, borderRadius: 8, border: `1px solid ${T.bl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.t3, transition: 'color 0.15s, border-color 0.15s' }}
+                style={{ width: 44, height: 44, borderRadius: 12, border: `1px solid ${T.bl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.t3, transition: 'color 0.15s, border-color 0.15s' }}
                 onMouseEnter={e => { e.currentTarget.style.color = T.em; e.currentTarget.style.borderColor = T.em }}
                 onMouseLeave={e => { e.currentTarget.style.color = T.t3; e.currentTarget.style.borderColor = T.bl }}
               >
@@ -991,7 +1012,7 @@ export default function Landing() {
         points={[
           'Assign conversations to specific agents or leave them in the shared queue',
           'Tag conversations (Sales, Billing, Support) to filter and prioritise',
-          'See who is viewing or typing to prevent duplicate replies',
+          'Get a bell alert when a customer asks for a person',
           'Real-time updates across all agents — no refresh required',
         ]}
         accent={T.em}
