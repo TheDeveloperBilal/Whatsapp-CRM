@@ -301,8 +301,9 @@ async function callLLM(cfg, history, inboundText) {
     { role: 'user', content: inboundText },
   ]
   if (NVIDIA_KEY) {
-    // Second attempt uses low reasoning effort: about twice as fast, so a slow first try still gets answered
-    for (const [attempt, opts] of [[1, {}], [2, { timeoutMs: 20_000, extra: { reasoning: { effort: 'low' } } }]]) {
+    // High effort keeps the model to the pricing rules (0 slips in 90 vs 1 in 36 at the default);
+    // the low effort retry is fast, so a slow first try still gets answered
+    for (const [attempt, opts] of [[1, { extra: { reasoning: { effort: 'high' }, max_tokens: 1600 } }], [2, { timeoutMs: 20_000, extra: { reasoning: { effort: 'low' } } }]]) {
       try {
         const reply = await callOpenRouter(NVIDIA_KEY, NVIDIA_BASE, NVIDIA_MODEL, messages, opts)
         if (reply) return humanize(reply)
