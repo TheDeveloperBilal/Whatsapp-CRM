@@ -91,6 +91,8 @@ export default function Tenants() {
   // Delete confirm
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteTyped, setDeleteTyped] = useState('')
+  const deleteName = tenants.find((t) => t.id === deleteId)?.name ?? ''
 
   // Users panel
   const [usersForTenant, setUsersForTenant] = useState<string | null>(null)
@@ -165,8 +167,11 @@ export default function Tenants() {
     if (!deleteId) return
     setDeleteLoading(true)
     try {
-      await deleteTenant(deleteId)
+      await deleteTenant(deleteId, deleteTyped)
+      toast.success(`${deleteName} was deleted`)
       setDeleteId(null)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to delete tenant')
     } finally {
       setDeleteLoading(false)
     }
@@ -291,7 +296,7 @@ export default function Tenants() {
                         <Pencil className="size-3.5" />
                       </Button>
                       {t.id !== 't1' && (
-                        <Button size="icon" variant="ghost" className="size-7 text-destructive hover:text-destructive" onClick={() => setDeleteId(t.id)}>
+                        <Button size="icon" variant="ghost" className="size-7 text-destructive hover:text-destructive" onClick={() => { setDeleteTyped(''); setDeleteId(t.id) }}>
                           <Trash2 className="size-3.5" />
                         </Button>
                       )}
@@ -419,10 +424,12 @@ export default function Tenants() {
                 <Input type="number" min={0} step={100} value={editBonus} onChange={(e) => setEditBonus(e.target.value)} />
                 <p className="text-xs text-muted-foreground">Top-up on top of the plan allowance. Resets on the 1st of next month.</p>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium">Suspended</div>
-                  <div className="text-xs text-muted-foreground">Block this tenant from all services</div>
+                  <div className="text-xs text-muted-foreground">
+                    Signs their team out and stops all replies. Their WhatsApp stays linked and nothing is deleted, so you can switch it back on any time.
+                  </div>
                 </div>
                 <Switch checked={editSuspended} onCheckedChange={setEditSuspended} />
               </div>
@@ -444,11 +451,16 @@ export default function Tenants() {
               <DialogTitle>Delete Tenant</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground py-2">
-              This will permanently delete the tenant, all its users, and all its data. This cannot be undone.
+              This unlinks their WhatsApp and permanently deletes their users, chats, contacts and settings. It cannot be undone.
+              If they just haven't paid, suspend them instead.
             </p>
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-name">Type <span className="font-semibold">{deleteName}</span> to confirm</Label>
+              <Input id="delete-name" autoComplete="off" value={deleteTyped} onChange={(e) => setDeleteTyped(e.target.value)} />
+            </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDeleteId(null)}>Cancel</Button>
-              <Button variant="destructive" onClick={handleDelete} disabled={deleteLoading}>
+              <Button variant="destructive" onClick={handleDelete} disabled={deleteLoading || deleteTyped !== deleteName}>
                 {deleteLoading && <Loader2 className="size-4 mr-2 animate-spin" />}
                 Delete
               </Button>

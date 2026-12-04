@@ -34,6 +34,8 @@ import type {
   Agent,
   Notification,
   PlanInfo,
+  BroadcastJob,
+  BroadcastStatus,
   TenantPatch,
 } from '@/types/portal'
 import { getToken, clearToken } from '@/lib/auth'
@@ -87,6 +89,7 @@ export type ServerEvent =
   | { type: 'human.requested'; conversation: Conversation; contact: Contact }
   | { type: 'tenant'; tenant: Tenant }
   | { type: 'tenant.deleted'; tenantId: string }
+  | { type: 'broadcast.progress'; tenantId: string; job: BroadcastJob }
   | { type: 'campaign'; campaign: Campaign }
   | { type: 'campaign.deleted'; id: string }
   | { type: 'intent'; intent: IntentRule }
@@ -299,8 +302,8 @@ export class PortalClient {
       body: JSON.stringify(patch),
     })
   }
-  deleteTenant(id: string) {
-    return this.req<{ ok: boolean }>(`/tenants/${id}`, { method: 'DELETE' })
+  deleteTenant(id: string, confirmName: string) {
+    return this.req<{ ok: boolean }>(`/tenants/${id}`, { method: 'DELETE', body: JSON.stringify({ confirmName }) })
   }
   getTenantUsers(tenantId: string) {
     return this.req<TenantUser[]>(`/tenants/${tenantId}/users`)
@@ -482,10 +485,16 @@ export class PortalClient {
 
   // ── Broadcast ──
   broadcast(tenantId: string, message: string, contactIds: string[]) {
-    return this.req<{ sent: number; failed: number; results: { contactId: string; ok: boolean; error?: string }[] }>(
+    return this.req<{ job: BroadcastJob }>(
       `/tenants/${tenantId}/broadcast`,
       { method: 'POST', body: JSON.stringify({ message, contactIds }) },
     )
+  }
+  broadcastStatus(tenantId: string) {
+    return this.req<BroadcastStatus>(`/tenants/${tenantId}/broadcast`)
+  }
+  cancelBroadcast(tenantId: string) {
+    return this.req<{ job: BroadcastJob }>(`/tenants/${tenantId}/broadcast/cancel`, { method: 'POST' })
   }
 
   // ── Contact phone normalization ──

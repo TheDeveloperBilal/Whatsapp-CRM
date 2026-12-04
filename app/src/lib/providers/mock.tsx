@@ -272,9 +272,12 @@ export function MockProvider({ children, profile, updateProfile }: Props) {
     setKnowledgeBase((prev) => prev.filter((x) => x.id !== id))
   }, [])
 
-  const sendBroadcast = useCallback(async (_message: string, contactIds: string[]) => {
-    return { sent: contactIds.length, failed: 0 }
-  }, [])
+  const sendBroadcast = useCallback(async () => {}, [])
+  const cancelBroadcast = useCallback(async () => {}, [])
+  const getBroadcastStatus = useCallback(
+    async () => ({ eligibleIds: contacts.map((c) => c.id), connected: true, perDay: 100, remainingToday: 100, footer: 'Reply STOP to stop getting these updates.', job: null }),
+    [contacts],
+  )
 
   const saveProduct = useCallback(async (product: Omit<Product, 'id' | 'tenantId'>) => {
     setProducts((prev) => [...prev, { ...product, id: `p${Date.now()}`, tenantId }])
@@ -512,7 +515,10 @@ export function MockProvider({ children, profile, updateProfile }: Props) {
     saveKbArticle,
     updateKbArticle,
     deleteKbArticle,
+    broadcastJob: null,
     sendBroadcast,
+    getBroadcastStatus,
+    cancelBroadcast,
     saveProduct,
     updateProduct,
     deleteProduct,

@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Router } from 'express'
-import { collection, upsert, remove, uid, save, importDb, MEDIA_DIR } from './db.js'
+import { collection, collectionNames, upsert, remove, uid, save, importDb, MEDIA_DIR } from './db.js'
 import { startSession, stopSession, sendText } from './wa.js'
 import { aiStatus } from './bot.js'
 import { runAutomations } from './automations.js'
@@ -18,7 +18,48 @@ import {
   canManageTenant,
   loginRateLimit,
 } from './auth.js'
-import { isValidPlan, denyFeature, denyLimit, requireFeature, planInfo, aiQuota, setAiBonus } from './plans.js'
+import { isValidPlan, denyFeature, denyLimit, requireFeature, planInfo, aiQuota, setAiBonus, isSuspended } from './plans.js'
+import { broadcastStatus, startBroadcast, cancelBroadcast } from './broadcasts.js'
+
+const SUSPENDED_MESSAGE = 'This account is suspended. Please contact support.'
+
+// Starting instructions for a new client's AI. Deliberately has no made-up name and no discounts:
+// the client adds those on the Bots page. Written without dashes because the model copies its style.
+const defaultPersona = (business) => `You reply to customers on WhatsApp for ${business}.
+
+TONE: Text like a normal person. Keep replies to 1 to 3 short sentences, friendly and direct. Always reply in the customer's language. If they write in Urdu, Roman Urdu or Arabic, do the same.
+
+WHAT YOU KNOW: Only use the products, prices and information you have been given for ${business}. Never make up a price, product, policy, delivery time or promise. If you don't know, say "I'll pass this to our team and they will get back to you."
+
+PRICES: Prices are fixed. Never offer or agree to a discount, a special price or a free extra unless these instructions say so. If someone asks for one, explain the value politely and say "I'll pass this to our team."
+
+MEMORY: Remember what the customer already told you and never ask them to repeat it.
+
+IDENTITY: If someone asks whether you are a bot or an AI, be honest and say you are an AI assistant helping the team.
+
+LIMITS: For refunds, complaints, custom quotes, contracts or payment problems say "I'll pass this to our team and they will get back to you."`
+
+// Removes everything a workspace owns, after unlinking its WhatsApp numbers
+async function wipeTenant(tid) {
+  cancelBroadcast(tid)
+  const sessions = collection('sessions').filter((s) => s.tenantId === tid)
+  for (const s of sessions) {
+    // Never let an unresponsive WhatsApp connection block the deletion
+    await Promise.race([stopSession(s.id).catch(() => {}), new Promise((resolve) => setTimeout(resolve, 10_000))])
+  }
+  const convIds = new Set(collection('conversations').filter((c) => c.tenantId === tid).map((c) => c.id))
+  const mediaIds = new Set(collection('messages').filter((m) => m.mediaUrl && convIds.has(m.conversationId)).map((m) => m.id))
+  if (mediaIds.size) {
+    for (const file of fs.readdirSync(MEDIA_DIR)) {
+      if (mediaIds.has(file.slice(0, file.lastIndexOf('.')))) fs.rmSync(path.join(MEDIA_DIR, file), { force: true })
+    }
+  }
+  remove('messages', (m) => convIds.has(m.conversationId))
+  for (const name of collectionNames()) {
+    if (name !== 'tenants' && Array.isArray(collection(name))) remove(name, (row) => row?.tenantId === tid)
+  }
+  remove('tenants', (t) => t.id === tid)
+}
 
 // Roles a workspace may hand out. superadmin is platform-wide and never assignable here.
 const TENANT_ROLES = ['owner', 'admin', 'agent', 'viewer']
@@ -101,12 +142,23 @@ export function buildApi(broadcast) {
     const user = collection('users').find((u) => u.username === username)
     if (!user || !checkPassword(password, user.passwordHash))
       return res.status(401).json({ error: 'invalid credentials' })
+    if (user.role !== 'superadmin' && isSuspended(user.tenantId))
+      return res.status(403).json({ error: SUSPENDED_MESSAGE, suspended: true })
     const token = createToken(user)
     res.json({ token, user: { userId: user.id, username: user.username, tenantId: user.tenantId, role: user.role } })
   })
 
   // All routes below require auth
   r.use(requireAuth)
+
+  // A login stays valid for 7 days, so also check the account hasn't been deleted or suspended since.
+  // 401 makes the portal sign the person out; logging in again then explains why.
+  r.use((req, res, next) => {
+    if (req.user.role === 'superadmin') return next()
+    if (!collection('users').some((u) => u.id === req.user.userId)) return res.status(401).json({ error: 'unauthorized' })
+    if (isSuspended(req.user.tenantId)) return res.status(401).json({ error: SUSPENDED_MESSAGE, suspended: true })
+    next()
+  })
 
   // Every /tenants/:tid/... route is scoped to the caller's own workspace
   r.param('tid', (req, res, next, tid) => {
@@ -194,7 +246,7 @@ export function buildApi(broadcast) {
       collection('botConfigs').push({
         tenantId: tenant.id,
         aiEnabled: true,
-        persona: "Your name is Sam. You are a customer support rep — a real team member chatting on WhatsApp, not a bot.\n\nTONE: Text like a normal person. Keep replies to 1-3 sentences, friendly and direct. Match the customer's language immediately — if they write in Urdu or Arabic, reply in that language. If casual, match that energy.\n\nNever use bullet points unless they ask for a list. No em-dashes. No corporate jargon. Avoid: certainly, delve, foster, revolutionize, tapestry, testament. Don't open with 'How may I assist' or 'I hope this message finds you well'.\n\nNON-WORK CONVERSATION: If a customer talks about something casual, respond like a real person — warm, brief, and human. You don't have to redirect every message to business.\n\nNEGOTIATION: If a customer asks for a discount, first sell the value and quality of the service. Only if they keep pushing, offer up to 10% discount — never more, and never offer it immediately.\n\nMEMORY: Remember every detail the customer shares. Never ask them to repeat themselves.\n\nIDENTITY: If asked 'are you a bot?': 'Yeah, I'm an AI helping the team — but I can handle most things directly. What do you need?'\n\nLIMITS: Never invent prices or policies not in your knowledge base. For refund terms, payment methods, custom quotes, or contracts — say: 'Let me connect you with our team on that.' Never say 'As an AI I don't have access to'.",
+        persona: defaultPersona(name),
         fallback: 'human',
         fallbackMessage: 'Thanks! A team member will follow up with you shortly. 🙏',
         businessHoursOnly: false,
@@ -224,7 +276,7 @@ export function buildApi(broadcast) {
       t.planVersion = 2
     }
     if (businessType !== undefined) t.businessType = businessType
-    if (suspended !== undefined) t.suspended = suspended
+    if (suspended !== undefined) t.suspended = suspended === true
     save()
     const out = { ...t, aiQuota: aiQuota(t.id) }
     broadcast({ type: 'tenant', tenant: out })
@@ -270,11 +322,14 @@ export function buildApi(broadcast) {
     res.json(t)
   })
 
-  r.delete('/tenants/:id', requireSuperAdmin, (req, res) => {
+  // Permanent, so the client's exact name must be sent along
+  r.delete('/tenants/:id', requireSuperAdmin, async (req, res) => {
     const tid = req.params.id
     if (tid === 't1') return res.status(400).json({ error: 'cannot delete the default tenant' })
-    remove('tenants', (t) => t.id === tid)
-    remove('users', (u) => u.tenantId === tid)
+    const t = collection('tenants').find((x) => x.id === tid)
+    if (!t) return res.status(404).json({ error: 'not found' })
+    if (req.body?.confirmName !== t.name) return res.status(400).json({ error: "Type the client's exact name to delete it." })
+    await wipeTenant(tid)
     save()
     broadcast({ type: 'tenant.deleted', tenantId: tid })
     res.json({ ok: true })
@@ -1327,56 +1382,19 @@ export function buildApi(broadcast) {
   })
 
   // ── Broadcast ──
-  r.post('/tenants/:tid/broadcast', requireFeature('broadcast'), async (req, res) => {
-    const { message, contactIds } = req.body
-    if (!message || !Array.isArray(contactIds) || contactIds.length === 0)
-      return res.status(400).json({ error: 'message and contactIds required' })
+  // Queued and sent slowly in the background, see broadcasts.js
+  r.get('/tenants/:tid/broadcast', (req, res) => res.json(broadcastStatus(req.params.tid)))
 
-    // Hard cap: sending to more than 200 contacts in one blast is high ban risk
-    const BATCH_LIMIT = 200
-    if (contactIds.length > BATCH_LIMIT)
-      return res.status(400).json({
-        error: `Broadcast limited to ${BATCH_LIMIT} contacts per send to reduce WhatsApp ban risk. Split into smaller batches.`,
-      })
+  r.post('/tenants/:tid/broadcast', requireFeature('broadcast'), (req, res) => {
+    const out = startBroadcast(req.params.tid, req.body.message, req.body.contactIds)
+    if (out.error) return res.status(out.status).json({ error: out.error })
+    res.json({ job: out.job })
+  })
 
-    const sessions = collection('sessions').filter(
-      (s) => s.tenantId === req.params.tid && s.status === 'connected',
-    )
-    if (sessions.length === 0) return res.status(502).json({ error: 'no connected sessions' })
-    const session = sessions[0]
-
-    const results = []
-    for (let i = 0; i < contactIds.length; i++) {
-      const cid = contactIds[i]
-      const contact = collection('contacts').find((c) => c.id === cid)
-      if (!contact) { results.push({ contactId: cid, ok: false, error: 'not found' }); continue }
-      try {
-        // Random 3–8 s delay between every send — mimics a human typing and sending
-        await new Promise((resolve) => setTimeout(resolve, 3000 + Math.random() * 5000))
-        // Extra 30 s cooldown every 20 messages — avoids sustained sending patterns
-        if (i > 0 && i % 20 === 0) {
-          console.log(`[broadcast] 20-message cooldown pause (sent ${i}/${contactIds.length})`)
-          await new Promise((resolve) => setTimeout(resolve, 30_000))
-        }
-        const sent = await sendText(session.id, contact.chatId, message)
-        let conv = collection('conversations').find(
-          (c) => c.tenantId === req.params.tid && c.sessionId === session.id && c.contactId === cid,
-        )
-        if (!conv) {
-          conv = { id: uid('cv'), tenantId: req.params.tid, sessionId: session.id, contactId: cid, status: 'open', botEnabled: false, unread: 0, updatedAt: new Date().toISOString() }
-          upsert('conversations', conv)
-        }
-        const msg = { id: sent.id, conversationId: conv.id, fromMe: true, body: message, type: 'text', status: 'sent', byBot: false, automated: true, timestamp: sent.timestamp }
-        upsert('messages', msg)
-        conv.lastMessage = msg; conv.updatedAt = msg.timestamp
-        save()
-        broadcast({ type: 'message', message: msg, conversation: conv, contact })
-        results.push({ contactId: cid, ok: true })
-      } catch (e) {
-        results.push({ contactId: cid, ok: false, error: e.message })
-      }
-    }
-    res.json({ sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results })
+  r.post('/tenants/:tid/broadcast/cancel', (req, res) => {
+    const job = cancelBroadcast(req.params.tid)
+    if (!job) return res.status(404).json({ error: 'no broadcast is being sent' })
+    res.json({ job })
   })
 
   // ── Workflows ──────────────────────────────────────────────────────────────

@@ -58,6 +58,31 @@ export type PlanFeature =
   | 'departments' | 'leadCapture' | 'analytics' | 'workflows' | 'webhooks' | 'payments'
 
 // Limits are null when unlimited; unrestricted is true for the superadmin
+export interface BroadcastJob {
+  id: string
+  tenantId: string
+  phone: string
+  message: string
+  total: number
+  next: number
+  sent: number
+  failed: number
+  skipped: number
+  status: 'running' | 'done' | 'cancelled' | 'stopped'
+  reason?: string
+  createdAt: string
+  finishedAt?: string
+}
+
+export interface BroadcastStatus {
+  eligibleIds: string[]
+  connected: boolean
+  perDay: number
+  remainingToday: number
+  footer: string
+  job: BroadcastJob | null
+}
+
 export interface PlanInfo {
   id: PlanId
   name: string

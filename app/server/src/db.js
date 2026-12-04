@@ -193,6 +193,8 @@ export function collection(name) {
   return db[name]
 }
 
+export const collectionNames = () => Object.keys(db)
+
 export function upsert(name, row, key = 'id') {
   if (!db[name]) db[name] = []
   const list = db[name]

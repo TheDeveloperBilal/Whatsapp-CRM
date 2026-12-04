@@ -74,8 +74,13 @@ export function tenantPlan(tenantId) {
   return planForTenant((collection('tenants') || []).find((t) => t.id === tenantId))
 }
 
+// A suspended workspace keeps its data and WhatsApp link, but nobody can log in and nothing is sent
+export function isSuspended(tenantId) {
+  return findTenant(tenantId)?.suspended === true
+}
+
 export function tenantHasFeature(tenantId, feature) {
-  return tenantPlan(tenantId).features.includes(feature)
+  return !isSuspended(tenantId) && tenantPlan(tenantId).features.includes(feature)
 }
 
 // Returns an error message when adding one more item would exceed the plan, else null

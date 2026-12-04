@@ -18,6 +18,7 @@ import makeWASocket, {
   normalizeMessageContent,
 } from '@whiskeysockets/baileys'
 import { AUTH_DIR, MEDIA_DIR, collection, upsert, save } from './db.js'
+import { isSuspended } from './plans.js'
 
 const logger = pino({ level: 'warn' })
 
@@ -165,6 +166,10 @@ export async function startSession(sessionId) {
       if (status && u.key?.id) {
         waEvents.emit('ack', { sessionId, id: u.key.id, status })
       }
+      // Status 0 = WhatsApp refused the message
+      if (u.update?.status === 0 && u.key?.id) {
+        waEvents.emit('rejected', { sessionId, id: u.key.id, code: u.update.messageStubParameters?.[0] })
+      }
     }
   })
 
@@ -196,6 +201,7 @@ export async function stopSession(sessionId) {
 }
 
 export async function sendText(sessionId, jid, text) {
+  if (isSuspended(collection('sessions').find((s) => s.id === sessionId)?.tenantId)) throw new Error('workspace is suspended')
   const sock = sockets.get(sessionId)
   if (!sock) throw new Error(`session ${sessionId} is not connected`)
   const sent = await sock.sendMessage(jid, { text })

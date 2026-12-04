@@ -11,7 +11,7 @@ import cors from 'cors'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import { WebSocketServer } from 'ws'
 import { collection, upsert, save, uid } from './db.js'
-import { tenantHasFeature, recordAiReply } from './plans.js'
+import { tenantHasFeature, recordAiReply, isSuspended } from './plans.js'
 import { waEvents, resumeSessions, sendText } from './wa.js'
 import { botReply, aiStatus, promisesTeamFollowUp, isHandoffRequest } from './bot.js'
 import { buildApi } from './api.js'
@@ -19,6 +19,7 @@ import { runAutomations } from './automations.js'
 import { runIntentRouting } from './intents.js'
 import { verifyToken } from './auth.js'
 import { initWorkflowEngine, fireTrigger } from './workflow-engine.js'
+import { initBroadcasts, resumeBroadcasts, noteRejected, isOptOut, gotBroadcast, STOP_CONFIRMATION } from './broadcasts.js'
 
 const PORT = process.env.PORT || process.env.PORTAL_PORT || 8787
 
@@ -80,6 +81,8 @@ function broadcast(event) {
   const data = JSON.stringify(event)
   for (const client of wss.clients) {
     if (client.readyState !== 1) continue
+    // Suspended workspaces get only the event that says so, which signs their open tabs out
+    if (client._role !== 'superadmin' && event.type !== 'tenant' && isSuspended(client._tenantId)) continue
     // superadmins receive everything; tenant clients only get their own events
     if (client._role === 'superadmin' || !tid || client._tenantId === tid) {
       client.send(data)
@@ -91,6 +94,7 @@ app.use('/api', buildApi(broadcast))
 
 // Wire sendText + broadcast into the workflow engine so V2 steps can send messages
 initWorkflowEngine({ sendText, broadcast })
+initBroadcasts({ sendText, broadcast, notify: notifyTenantAdmins })
 
 // In production, Express serves the built React app as static files.
 // Run `npm run build` first, then `npm start`.
@@ -254,7 +258,7 @@ function lastTeamMessageAt(history) {
 }
 
 async function fireBotForConversation(conv, session, contact) {
-  if (!conv.botEnabled) return
+  if (!conv.botEnabled || isSuspended(conv.tenantId)) return
   if (botRunning.has(conv.id)) return // LLM still running for this conv; skip to avoid double-send
   botRunning.add(conv.id)
   try {
@@ -373,6 +377,33 @@ async function fireBotForConversation(conv, session, contact) {
   }
 }
 
+// Someone replied STOP. They're left out of future broadcasts, and if they had received one,
+// they get a confirmation instead of an AI reply. Returns true when nothing else should answer.
+async function handleOptOut(conv, session, contact) {
+  contact.optedIn = false
+  upsert('contacts', contact)
+  save()
+  broadcast({ type: 'contact', contact })
+  if (!gotBroadcast(contact)) return false
+  clearTimeout(botDebounceTimers.get(conv.id))
+  botDebounceTimers.delete(conv.id)
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    const sent = await sendText(session.id, conv._jid, STOP_CONFIRMATION)
+    const msg = upsert('messages', {
+      id: sent.id, conversationId: conv.id, fromMe: true, body: STOP_CONFIRMATION, type: 'text', status: 'sent',
+      byBot: true, byAi: true, automated: true, timestamp: sent.timestamp,
+    })
+    conv.lastMessage = msg
+    conv.updatedAt = msg.timestamp
+    save()
+    broadcast({ type: 'message', message: msg, conversation: conv, contact })
+  } catch (err) {
+    console.error('[opt-out]', err.message)
+  }
+  return true
+}
+
 waEvents.on('message', async (e) => {
   const session = collection('sessions').find((s) => s.id === e.sessionId)
   if (!session) return
@@ -430,6 +461,8 @@ waEvents.on('message', async (e) => {
   // ── Automation engine (message.received + message.first) + Intent routing ──
   // Groups show in the inbox but nothing automated ever posts in them
   const isGroup = e.jid.endsWith('@g.us')
+  if (isSuspended(session.tenantId)) return // saved above, answered by nobody
+  if (!e.fromMe && !isGroup && isOptOut(e.text) && (await handleOptOut(conv, session, contact))) return
   if (!e.fromMe && !isGroup) {
     const ctx = { conv, contact, session, message: msg }
     const wfCtx = { contactId: contact.id, conversationId: conv.id, messageBody: e.text }
@@ -475,6 +508,16 @@ waEvents.on('ack', (e) => {
   broadcast({ type: 'message.status', id: msg.id, conversationId: msg.conversationId, status: e.status })
 })
 
+waEvents.on('rejected', (e) => {
+  const msg = collection('messages').find((m) => m.id === e.id)
+  console.warn(`[wa] WhatsApp rejected a message (code ${e.code ?? '-'})`)
+  if (!msg) return
+  msg.status = 'failed'
+  save()
+  broadcast({ type: 'message.status', id: msg.id, conversationId: msg.conversationId, status: 'failed' })
+  noteRejected(msg)
+})
+
 waEvents.on('session', (s) => broadcast({ type: 'session', session: s }))
 
 waEvents.on('history', ({ sessionId, contacts }) => {
@@ -517,4 +560,5 @@ server.listen(PORT, () => {
   console.log(`[portal-backend] http://localhost:${PORT}  (ws: /ws)`)
   console.log(`[portal-backend] AI: ${ai.configured ? `enabled — primary: ${ai.primary ?? 'none'}, fallback: ${ai.fallback ?? 'none'}` : 'NOT configured — set AI_API_KEY in app/.env'}`)
   resumeSessions()
+  resumeBroadcasts()
 })

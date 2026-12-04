@@ -44,6 +44,7 @@ export default function Login({ onLogin }: Props) {
       const msg = err instanceof Error ? err.message : ''
       if (msg === 'unauthorized') setError('Invalid username or password.')
       else if ((err as { status?: number })?.status === 429) setError('Too many attempts. Please wait a minute and try again.')
+      else if ((err as { status?: number })?.status === 403) setError(msg)
       else setError('Could not reach the server. Please try again shortly.')
     } finally {
       setLoading(false)

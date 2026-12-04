@@ -31,6 +31,8 @@ import type {
   Agent,
   Notification,
   PlanInfo,
+  BroadcastJob,
+  BroadcastStatus,
   TenantPatch,
 } from '@/types/portal'
 import type { TenantUser, PortalClient } from '@/lib/backend'
@@ -106,7 +108,10 @@ export interface PortalState {
   updateKbArticle: (id: string, patch: Partial<KbArticle>) => Promise<void>
   deleteKbArticle: (id: string) => Promise<void>
   // broadcast
-  sendBroadcast: (message: string, contactIds: string[]) => Promise<{ sent: number; failed: number }>
+  broadcastJob: BroadcastJob | null // latest live progress
+  sendBroadcast: (message: string, contactIds: string[]) => Promise<void>
+  getBroadcastStatus: () => Promise<BroadcastStatus>
+  cancelBroadcast: () => Promise<void>
   // products
   saveProduct: (product: Omit<Product, 'id' | 'tenantId'>) => Promise<void>
   updateProduct: (id: string, patch: Partial<Product>) => Promise<void>
@@ -147,7 +152,7 @@ export interface PortalState {
   // tenant management (superadmin)
   createTenant: (data: { name: string; slug: string; plan: string; businessType: string; adminUsername: string; adminPassword: string }) => Promise<Tenant>
   updateTenant: (id: string, patch: TenantPatch) => Promise<void>
-  deleteTenant: (id: string) => Promise<void>
+  deleteTenant: (id: string, confirmName: string) => Promise<void>
   getTenantUsers: (tenantId: string) => Promise<TenantUser[]>
   createTenantUser: (tenantId: string, data: { username: string; password: string; role?: string }) => Promise<TenantUser>
   deleteTenantUser: (tenantId: string, userId: string) => Promise<void>

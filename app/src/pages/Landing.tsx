@@ -33,7 +33,6 @@ const T = {
 
 // ── Inject global animations once ────────────────────────────────────────────
 const CSS_ANIMATIONS = `
-  @keyframes marquee { from { transform:translateX(0) } to { transform:translateX(-50%) } }
   @keyframes floatA  { 0%,100%{transform:translateY(0px)} 50%{transform:translateY(-8px)} }
   @keyframes floatB  { 0%,100%{transform:translateY(0px)} 50%{transform:translateY(-6px)} }
   @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
@@ -433,47 +432,11 @@ function StatsStrip() {
   )
 }
 
-// ── Social proof marquee ──────────────────────────────────────────────────────
-// PLACEHOLDER: brands below are representative placeholders, not real customers
-const PLACEHOLDER_BRANDS = [
-  'Gulf Trading Co.', 'Nova Retail', 'Falcon Services', 'Cedar Group',
-  'Mena Supply', 'Atlas Commerce', 'Oryx Solutions', 'Summit Digital',
-  'Horizon Brands', 'Crane Logistics',
-]
-
-function SocialProof() {
-  // Double the list so the seamless marquee loop works
-  const doubled = [...PLACEHOLDER_BRANDS, ...PLACEHOLDER_BRANDS]
-  return (
-    <section style={{ background: T.surf, borderBottom: `1px solid ${T.bl}`, padding: '28px 0', overflow: 'hidden' }}>
-      <p className="inter text-center text-[10px] font-bold uppercase tracking-widest mb-4" style={{ color: T.t3 }}>
-        Made for trading, retail, services and logistics teams
-        <span style={{ marginLeft: 6, opacity: 0.5 }}>(example names)</span>
-      </p>
-      <div style={{ display: 'flex', overflow: 'hidden', userSelect: 'none' }} aria-hidden="true">
-        <div style={{ display: 'flex', gap: 0, animation: 'marquee 32s linear infinite', willChange: 'transform' }}>
-          {doubled.map((name, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 40, padding: '0 40px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                {/* Minimal brand chip */}
-                <div style={{ width: 28, height: 28, borderRadius: 6, background: T.emBg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className="sg font-bold text-[11px]" style={{ color: T.em }}>{name[0]}</span>
-                </div>
-                <span className="inter font-medium text-sm" style={{ color: T.t2, whiteSpace: 'nowrap' }}>{name}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
 // ── Features ──────────────────────────────────────────────────────────────────
 const FEATURES = [
   { icon: MessageSquare, title: 'Shared Team Inbox', line: 'Every channel, every agent — one shared queue that never drops a message.' },
   { icon: Zap,           title: 'Auto-Responder',     line: 'Keyword rules run first. Replies trained on your business handle the rest.' },
-  { icon: Megaphone,     title: 'Broadcast Campaigns', line: 'Send targeted bulk messages with per-contact personalisation and delivery tracking.' },
+  { icon: Megaphone,     title: 'Broadcast Campaigns', line: 'Message up to 100 customers a day per number, spaced out to protect it, with STOP opt out built in.' },
   { icon: LayoutDashboard, title: 'CRM Pipeline',    line: 'Kanban deal board from first contact to closed — with stage durations and deal values.' },
   { icon: Calendar,      title: 'Appointment Booking', line: 'Customers book via WhatsApp. No third-party scheduler, no extra cost.' },
   { icon: CreditCard,    title: 'Payments & Invoices', line: 'Generate payment links and invoices and send them directly in the conversation.' },
@@ -1002,7 +965,6 @@ export default function Landing() {
     <div style={{ fontFamily: "'Inter', system-ui, sans-serif", color: T.t1, lineHeight: 1.6 }}>
       <Nav />
       <Hero />
-      <SocialProof />
       <StatsStrip />
       <FeaturesSection />
       <DeepDive

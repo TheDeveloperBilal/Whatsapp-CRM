@@ -19,6 +19,7 @@ import { getUser, clearToken } from '@/lib/auth'
 import { Spinner } from '@/components/ui/spinner'
 import type {
   Tenant,
+  BroadcastJob,
   AuthUser,
   Tag,
   WaSession,
@@ -86,6 +87,7 @@ export function LiveProvider({ children, profile, updateProfile }: Props) {
   )
 
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(getUser)
+  const [broadcastJob, setBroadcastJob] = useState<BroadcastJob | null>(null)
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null)
   const [plan, setPlan] = useState<PlanInfo | null>(null)
   const [tenants, setTenants] = useState<Tenant[]>([])
@@ -339,12 +341,22 @@ export function LiveProvider({ children, profile, updateProfile }: Props) {
         }
         case 'tenant': {
           const t = e.tenant as Tenant
+          // Suspended while signed in: sign out, and the login page explains why
+          const me = getUser()
+          if (t.suspended && me && me.role !== 'superadmin' && me.tenantId === t.id) {
+            clearToken()
+            window.dispatchEvent(new CustomEvent('portal:unauthorized'))
+            break
+          }
           setTenants((prev) => {
             const exists = prev.some((x) => x.id === t.id)
             return exists ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]
           })
           break
         }
+        case 'broadcast.progress':
+          if (e.tenantId === tenantRef.current) setBroadcastJob(e.job)
+          break
         case 'tenant.deleted':
           setTenants((prev) => prev.filter((t) => t.id !== e.tenantId))
           break
@@ -662,14 +674,26 @@ export function LiveProvider({ children, profile, updateProfile }: Props) {
     [client],
   )
 
+  const activeTenantId = tenant?.id
   const sendBroadcast = useCallback(
     async (message: string, contactIds: string[]) => {
-      if (!tenant) throw new Error('no tenant')
-      const result = await client.broadcast(tenant.id, message, contactIds)
-      return { sent: result.sent, failed: result.failed }
+      if (!activeTenantId) throw new Error('no tenant')
+      setBroadcastJob((await client.broadcast(activeTenantId, message, contactIds)).job)
     },
-    [client, tenant],
+    [client, activeTenantId],
   )
+
+  const getBroadcastStatus = useCallback(async () => {
+    if (!activeTenantId) throw new Error('no tenant')
+    const status = await client.broadcastStatus(activeTenantId)
+    setBroadcastJob(status.job)
+    return status
+  }, [client, activeTenantId])
+
+  const cancelBroadcast = useCallback(async () => {
+    if (!activeTenantId) return
+    setBroadcastJob((await client.cancelBroadcast(activeTenantId)).job)
+  }, [client, activeTenantId])
 
   const saveProduct = useCallback(
     async (product: Omit<Product, 'id' | 'tenantId'>) => {
@@ -949,8 +973,8 @@ export function LiveProvider({ children, profile, updateProfile }: Props) {
   )
 
   const deleteTenant = useCallback(
-    async (id: string) => {
-      await client.deleteTenant(id)
+    async (id: string, confirmName: string) => {
+      await client.deleteTenant(id, confirmName)
       setTenants((prev) => prev.filter((t) => t.id !== id))
     },
     [client],
@@ -1062,7 +1086,10 @@ export function LiveProvider({ children, profile, updateProfile }: Props) {
     saveKbArticle,
     updateKbArticle,
     deleteKbArticle,
+    broadcastJob,
     sendBroadcast,
+    getBroadcastStatus,
+    cancelBroadcast,
     saveProduct,
     updateProduct,
     deleteProduct,
