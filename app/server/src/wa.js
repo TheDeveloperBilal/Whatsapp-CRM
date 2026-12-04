@@ -25,6 +25,7 @@ const logger = pino({ level: 'warn' })
 export const waEvents = new EventEmitter()
 const sockets = new Map() // sessionId -> sock
 const starting = new Set()
+const unreadable = new Set() // ids of messages WhatsApp delivered without content, usually resent a moment later
 
 // Disappearing and view-once messages arrive inside a wrapper; open it to get the real content
 const contentOf = (msg) => normalizeMessageContent(msg.message) || {}
@@ -124,9 +125,15 @@ export async function startSession(sessionId) {
       if (!text) {
         // Type names only, never content: shows whether real customer messages are being skipped
         const kinds = Object.keys(contentOf(m)).filter((k) => !['messageContextInfo', 'protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage'].includes(k))
-        if (!m.key.fromMe && (kinds.length || m.messageStubType)) console.log(`[wa] skipped message: ${kinds.join(',') || 'undecryptable'} (stub ${m.messageStubType ?? '-'})`)
+        if (!m.key.fromMe && (kinds.length || m.messageStubType)) {
+          const reason = kinds.join(',') || `undecryptable, ${m.messageStubParameters?.[0] ?? `stub ${m.messageStubType}`}`
+          console.log(`[wa] skipped message ${m.key.id?.slice(-6)} in a ${jid.endsWith('@g.us') ? 'group' : 'chat'}: ${reason}`)
+          if (!kinds.length) unreadable.add(m.key.id)
+        }
         continue
       }
+
+      if (unreadable.delete(m.key.id)) console.log(`[wa] recovered message ${m.key.id.slice(-6)}`)
 
       let mediaUrl = null
       const mContent = contentOf(m)

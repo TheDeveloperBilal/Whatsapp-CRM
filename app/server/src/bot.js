@@ -163,7 +163,8 @@ async function callOpenRouter(apiKey, baseUrl, model, messages, { timeoutMs = 25
         'HTTP-Referer': 'http://localhost:3000',
         'X-Title': 'WhatsApp Portal',
       },
-      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 800, ...extra }),
+      // Google's copy of this model cuts replies off mid-sentence (11 of 14 in a test), so never route there
+      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 800, provider: { ignore: ['google-vertex'] }, ...extra }),
     })
     if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 200)}`)
     const data = await res.json()
