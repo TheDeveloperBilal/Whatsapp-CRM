@@ -11,6 +11,12 @@ import {
   Users, MessageCircle, Building2, Shield, Clock, Server
 } from 'lucide-react'
 
+// ── WhatsApp sales chat ───────────────────────────────────────────────────────
+// Opens a chat with the sales number. No country in the text: the assistant asks, so it quotes the right region's price.
+const SALES_WHATSAPP = '971547817849'
+const waLink = (plan?: string) =>
+  `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent(plan ? `Hi, I'm interested in the ${plan} package of your WhatsApp CRM.` : "Hi, I'd like to know more about your WhatsApp CRM.")}`
+
 // ── Design tokens ────────────────────────────────────────────────────────────
 const T = {
   ink:     '#0B1120',
@@ -179,14 +185,14 @@ function Nav() {
             onMouseEnter={e => (e.currentTarget.style.color = '#fff')}
             onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.65)')}
           >Sign in</button>
-          <button onClick={() => nav('/login')}
+          <a href={waLink()} target="_blank" rel="noopener noreferrer"
             className="inter inline-flex items-center gap-1.5 h-9 px-5 rounded-xl text-sm font-semibold text-white cursor-pointer transition-all"
             style={{ background: T.em }}
             onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; e.currentTarget.style.transform = 'translateY(-1px)' }}
             onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'none' }}
           >
             Get access <ArrowRight className="size-3.5" />
-          </button>
+          </a>
         </div>
 
         {/* Mobile toggle */}
@@ -204,10 +210,14 @@ function Nav() {
               style={{ color: 'rgba(255,255,255,0.7)' }}
             >{label}</a>
           ))}
-          <button onClick={() => nav('/login')}
-            className="inter mt-3 w-full h-11 rounded-xl text-sm font-semibold text-white cursor-pointer"
+          <a href={waLink()} target="_blank" rel="noopener noreferrer"
+            className="inter mt-3 w-full h-11 rounded-xl text-sm font-semibold text-white cursor-pointer flex items-center justify-center"
             style={{ background: T.em }}
-          >Get access</button>
+          >Get access</a>
+          <button onClick={() => nav('/login')}
+            className="inter mt-2 w-full h-11 rounded-xl text-sm font-medium cursor-pointer"
+            style={{ color: 'rgba(255,255,255,0.8)', border: `1px solid ${T.bd}` }}
+          >Sign in</button>
         </div>
       )}
     </nav>
@@ -328,7 +338,6 @@ function DashboardMockup({ x, y }: { x: number; y: number }) {
 }
 
 function Hero() {
-  const nav = useNavigate()
   const { x, y } = useParallax()
 
   return (
@@ -360,14 +369,14 @@ function Hero() {
             </p>
 
             <div style={{ marginTop: 36, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <button onClick={() => nav('/login')}
+              <a href={waLink()} target="_blank" rel="noopener noreferrer"
                 className="inter inline-flex items-center gap-2 h-12 px-7 rounded-xl text-white font-semibold cursor-pointer transition-all text-sm"
                 style={{ background: T.em }}
                 onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; e.currentTarget.style.transform = 'translateY(-2px)' }}
                 onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'none' }}
               >
                 Get started <ArrowRight className="size-4" />
-              </button>
+              </a>
               <a href="#features"
                 className="inter inline-flex items-center gap-2 h-12 px-7 rounded-xl font-medium cursor-pointer transition-all text-sm"
                 style={{ color: 'rgba(255,255,255,0.7)', border: `1px solid ${T.bd}` }}
@@ -728,7 +737,6 @@ function PricingSection() {
   const [region, setRegion] = useState<Region>('PK')
   const symbol = REGIONS.find(x => x.id === region)!.symbol
   const [r, v] = useReveal()
-  const nav = useNavigate()
   return (
     <section id="pricing" style={{ background: T.white, padding: '96px 0' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px' }}>
@@ -777,12 +785,12 @@ function PricingSection() {
                   </li>
                 ))}
               </ul>
-              <button onClick={() => nav('/login')}
-                className="inter w-full h-11 rounded-xl font-semibold text-sm cursor-pointer transition-all"
+              <a href={waLink(name)} target="_blank" rel="noopener noreferrer"
+                className="inter w-full h-11 rounded-xl font-semibold text-sm cursor-pointer transition-all flex items-center justify-center"
                 style={{ background: highlight ? T.em : 'transparent', color: highlight ? '#fff' : T.em, border: highlight ? 'none' : `1.5px solid ${T.em}` }}
                 onMouseEnter={e => { e.currentTarget.style.opacity = '0.85' }}
                 onMouseLeave={e => { e.currentTarget.style.opacity = '1' }}
-              >{cta}</button>
+              >{cta}</a>
             </div>
           ))}
         </div>
@@ -837,7 +845,6 @@ function FAQSection() {
 // ── Final CTA ─────────────────────────────────────────────────────────────────
 function CTASection() {
   const [r, v] = useReveal()
-  const nav = useNavigate()
   return (
     <section style={{ background: T.ink, padding: '112px 0' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '0 24px', textAlign: 'center' }}>
@@ -854,14 +861,14 @@ function CTASection() {
           <p className="inter text-base mb-10" style={{ color: 'rgba(255,255,255,0.5)' }}>
             We set up your account, connect your number and train the replies on your business.
           </p>
-          <button onClick={() => nav('/login')}
+          <a href={waLink()} target="_blank" rel="noopener noreferrer"
             className="inter inline-flex items-center gap-2 h-12 px-10 rounded-xl text-white font-semibold text-sm cursor-pointer transition-all"
             style={{ background: T.em }}
             onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; e.currentTarget.style.transform = 'translateY(-2px)' }}
             onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'none' }}
           >
             Get started today <ArrowRight className="size-4" />
-          </button>
+          </a>
           <div style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px 28px' }}>
             {[[Shield,'Your own private workspace'],[Clock,'Replies 24/7'],[Users,'Built for teams']].map(([Icon, label]) => (
               <div key={label as string} className="inter flex items-center gap-1.5 text-xs font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>

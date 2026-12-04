@@ -216,6 +216,35 @@ function cleanText(text, isLink) {
     .trim()
 }
 
+// Now and then the model switches from Roman Urdu to Urdu letters in the middle of a sentence
+const ARABIC_LETTERS = /[\u0600-\u06FF]/
+const ROMAN_URDU = /\b(hai|hain|aap|aapko|aapka|aapki|apko|apka|apki|kya|kyun|liye|bhej|bhejta|deta|deti|dein|karna|karein|karta|raha|rahi|rahe|nahi|bhi|phir|mein|hamari|hamare|hamara|chahiye|chahte|batayein|bata|sakte|sakta|hun|hoon|kitna|kitne)\b/gi
+
+export function mixesScripts(text) {
+  return ARABIC_LETTERS.test(text) && (text.match(ROMAN_URDU) || []).length >= 2
+}
+
+// Digits and links must survive the rewrite exactly, or the original is sent
+const facts = (text) => (text.match(/https?:\S+|\d[\d,.]*\d|\d/g) || []).sort().join('|')
+
+async function fixMixedScript(reply, inboundText) {
+  if (!mixesScripts(reply)) return reply
+  const target = ARABIC_LETTERS.test(inboundText) ? 'Urdu script' : 'Roman Urdu, using only English letters'
+  for (let attempt = 0; attempt < 2; attempt++) try {
+    const fixed = humanize(await callOpenRouter(NVIDIA_KEY, NVIDIA_BASE, NVIDIA_MODEL, [
+      { role: 'system', content: `The message mixes Roman Urdu and Urdu script. Rewrite it fully in ${target}. Keep the meaning, names, numbers, prices, links and line breaks exactly the same. Add nothing. Reply with the rewritten message only.` },
+      { role: 'user', content: reply },
+    ], { timeoutMs: 6_000, extra: { reasoning: { effort: 'low' } } }))
+    if (fixed && !mixesScripts(fixed) && facts(fixed) === facts(reply)) {
+      console.log('[AI] rewrote a reply that mixed scripts')
+      return fixed
+    }
+  } catch (e) {
+    console.warn(`[AI] script rewrite failed (${e.message.slice(0, 100)})`)
+  }
+  return reply
+}
+
 export function buildSystemPrompt(cfg, history = []) {
   let systemContent = cfg.persona
 
@@ -307,7 +336,7 @@ async function callLLM(cfg, history, inboundText) {
     for (const [attempt, opts] of [[1, { extra: { reasoning: { effort: 'high' }, max_tokens: 1600 } }], [2, { timeoutMs: 20_000, extra: { reasoning: { effort: 'low' } } }]]) {
       try {
         const reply = await callOpenRouter(NVIDIA_KEY, NVIDIA_BASE, NVIDIA_MODEL, messages, opts)
-        if (reply) return humanize(reply)
+        if (reply) return await fixMixedScript(humanize(reply), inboundText)
       } catch (e) {
         console.warn(`[AI] OpenRouter attempt ${attempt} failed (${e.message.slice(0, 160)})`)
       }
