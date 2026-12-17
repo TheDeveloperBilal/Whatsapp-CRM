@@ -16,6 +16,7 @@ import makeWASocket, {
   jidNormalizedUser,
   downloadMediaMessage,
   normalizeMessageContent,
+  isJidStatusBroadcast,
 } from '@whiskeysockets/baileys'
 import { AUTH_DIR, MEDIA_DIR, collection, upsert, save } from './db.js'
 import { isSuspended } from './plans.js'
@@ -87,6 +88,8 @@ export async function startSession(sessionId) {
     browser: Browsers.windows('Chrome'),
     printQRInTerminal: false,
     syncFullHistory: false,
+    // Contacts' Status posts are never used. Handling them made WhatsApp drop the connection every 50 minutes.
+    shouldIgnoreJid: (jid) => isJidStatusBroadcast(jid),
   })
   sockets.set(sessionId, sock)
   setSessionStatus(sessionId, 'connecting')
